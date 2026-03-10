@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cars - Car Rental System</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        /* Booking Modal Styles */
+        .booking-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .booking-modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .booking-modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            width: 90%;
+            max-width: 480px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow-lg);
+            transform: translateY(20px) scale(0.95);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .booking-modal-overlay.active .booking-modal {
+            transform: translateY(0) scale(1);
+        }
+
+        .booking-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.2rem;
+        }
+
+        .booking-modal-header h3 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .booking-car-info {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0.9rem;
+            margin-bottom: 1.2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .booking-car-info .car-detail {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .booking-car-info .car-detail strong {
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+
+        .booking-car-info .car-price {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .booking-estimate {
+            background: var(--primary-subtle);
+            border: 1px solid rgba(0, 230, 118, 0.15);
+            border-radius: var(--radius-sm);
+            padding: 0.75rem;
+            margin-top: 0.75rem;
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+
+        .booking-estimate .est-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .booking-estimate .est-value {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-top: 0.2rem;
+        }
+
+        .booking-estimate .est-days {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.1rem;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="nav-logo" data-link>
+                <span class="logo-icon">🏎️</span>
+                RentalCar
+            </a>
+            <div class="nav-links">
+                <a href="/" data-link>Home</a>
+                <a href="/cars" class="active" data-link>Cars</a>
+                <a href="/bookings" data-link>Bookings</a>
+                <% if (typeof user !=='undefined' && user) { %>
+                    <span style="color: var(--primary); font-weight: 600; margin-left: 1rem;">👤 <%= user.username %>
+                            </span>
+                    <a href="#" onclick="logout()" style="color: var(--danger);">Logout</a>
+                    <% } else { %>
+                        <a href="/login" style="margin-left: 1rem;">Login</a>
+                        <% } %>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-wrapper">
+        <div class="container">
+            <div class="section-header">
+                <div class="section-title">
+                    <h2><span class="title-accent"></span>Our Fleet</h2>
+                    <p>Choose from our premium selection of vehicles.</p>
+                </div>
+                <button class="btn btn-add" id="openAddCarModal">
+                    <span class="btn-icon-text">+</span> Add New Car
+                </button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Car Number</th>
+                            <th>Capacity</th>
+                            <th>Status</th>
+                            <th>Price Per Day</th>
+                            <th>Features</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="carsTable">
+                        <% if (typeof cars !=='undefined' && cars.length> 0) { %>
+                            <% cars.forEach(car=> { %>
+                                <% const carNum=car.carNumber.replace(/'/g, "\\'" ) %>
+                                    <tr>
+                                        <td><span class="car-number">
+                                                <%= car.carNumber %>
+                                            </span></td>
+                                        <td>
+                                            <%= car.capacity %> Seats
+                                        </td>
+                                        <td><span class="status status-<%= car.status %>">
+                                                <%= car.status %>
+                                            </span></td>
+                                        <td><span class="price-text">
+                                                <%= car.pricePerDay.toLocaleString() %> VND
+                                            </span></td>
+                                        <td style="max-width: 250px;">
+                                            <% if (car.features && car.features.length> 0) { %>
+                                                <%= car.features.join(', ') %>
+                                        <% } else { %>
+                                            <span class="no-features">None</span>
+                                        <% } %>
+                                    </td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <% if (car.status === ' available') { %>
+                                                    <button class="btn btn-action"
+                                                        onclick="openBookingModal('<%= carNum %>', Number('<%= car.pricePerDay %>'), Number('<%= car.capacity %>'))">📅
+                                                        Book</button>
+                                                    <% } else { %>
+                                                        <button class="btn btn-action"
+                                                            style="opacity: 0.3; cursor: not-allowed;"
+                                                            disabled>Unavailable</button>
+                                                        <% } %>
+                                                            <button class="btn btn-delete"
+                                                                onclick="deleteCar('<%= car._id %>', '<%= carNum %>')"
+                                                                title="Delete car">🗑️</button>
+            </div>
+            </td>
+            </tr>
+            <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 3rem; color: var(--text-secondary);">
+                            <div style="font-size: 2rem; margin-bottom: 0.5rem;">🚗</div>No cars found. Add your first
+                            car!
+                        </td>
+                    </tr>
+                    <% } %>
+                        </tbody>
+                        </table>
+        </div>
+    </div>
+    </div>
+
+    <!-- ==================== Add Car Modal ==================== -->
+    <div class="modal-overlay" id="addCarModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>🚗 Add New Car</h3>
+                <button class="modal-close" id="closeAddCarModal">&times;</button>
+            </div>
+            <form id="addCarForm">
+                <div class="form-group">
+                    <label for="carNumber">Car Number <span class="required">*</span></label>
+                    <input type="text" id="carNumber" name="carNumber" placeholder="e.g. 51A-12345" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="capacity">Capacity (Seats) <span class="required">*</span></label>
+                        <input type="number" id="capacity" name="capacity" placeholder="e.g. 4" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="pricePerDay">Price / Day (VND) <span class="required">*</span></label>
+                        <input type="number" id="pricePerDay" name="pricePerDay" placeholder="e.g. 500000" min="0"
+                            required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="status">Status</label>
+                    <select id="status" name="status">
+                        <option value="available">Available</option>
+                        <option value="rented">Rented</option>
+                        <option value="maintenance">Maintenance</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="features">Features <span
+                            style="color: var(--text-muted); font-weight: 400; text-transform: none; letter-spacing: 0;">(comma-separated)</span></label>
+                    <input type="text" id="features" name="features"
+                        placeholder="e.g. GPS, Bluetooth, Air Conditioning">
+                </div>
+                <div class="form-group" style="margin-top: 0.5rem;">
+                    <label>Quick Add</label>
+                    <div class="feature-chips">
+                        <span class="chip" data-feature="GPS">GPS</span>
+                        <span class="chip" data-feature="Bluetooth">Bluetooth</span>
+                        <span class="chip" data-feature="Air Conditioning">AC</span>
+                        <span class="chip" data-feature="Sunroof">Sunroof</span>
+                        <span class="chip" data-feature="Leather Seats">Leather</span>
+                        <span class="chip" data-feature="Backup Camera">Camera</span>
+                        <span class="chip" data-feature="USB Charging">USB</span>
+                        <span class="chip" data-feature="Cruise Control">Cruise</span>
+                    </div>
+                </div>
+                <div id="formMessage" class="form-message"></div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-cancel" id="cancelAddCar">Cancel</button>
+                    <button type="submit" class="btn btn-submit" id="submitBtn">
+                        <span id="submitText">Add Car</span>
+                        <span id="submitSpinner" class="spinner" style="display:none;"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== Booking Modal ==================== -->
+    <div class="booking-modal-overlay" id="bookingModal">
+        <div class="booking-modal">
+            <div class="booking-modal-header">
+                <h3>📅 Book This Car</h3>
+                <button class="modal-close" onclick="closeBookingModal()">&times;</button>
+            </div>
+
+            <div class="booking-car-info" id="bookingCarInfo">
+                <!-- Filled dynamically -->
+            </div>
+
+            <form id="bookingForm">
+                <div class="form-group">
+                    <label for="bookingCustomerName">Customer Name <span class="required">*</span></label>
+                    <input type="text" id="bookingCustomerName" placeholder="e.g. Nguyen Van A" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="bookingStartDate">Start Date <span class="required">*</span></label>
+                        <input type="date" id="bookingStartDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="bookingEndDate">End Date <span class="required">*</span></label>
+                        <input type="date" id="bookingEndDate" required>
+                    </div>
+                </div>
+                <div class="booking-estimate" id="bookingEstimate" style="display: none;">
+                    <div class="est-label">Estimated Total</div>
+                    <div class="est-value" id="estValue">—</div>
+                    <div class="est-days" id="estDays">—</div>
+                </div>
+                <div id="bookingMessage" class="form-message"></div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-cancel" onclick="closeBookingModal()">Cancel</button>
+                    <button type="submit" class="btn btn-submit" id="bookingSubmitBtn">
+                        <span id="bookingSubmitText">Confirm Booking</span>
+                        <span id="bookingSubmitSpinner" class="spinner" style="display:none;"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let bookingCarNumber = '';
+        let bookingPricePerDay = 0;
+
+        // ==================== Delete Car ====================
+        async function deleteCar(carId, carNumber) {
+            if (!confirm('Are you sure you want to delete car "' + carNumber + '"?')) return;
+            try {
+                const response = await fetch('/api/cars/' + carId, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    window.location.reload();
+                } else {
+                    alert(data.message || 'Failed to delete car.');
+                }
+            } catch (error) {
+                alert('Network error. Please try again.');
+            }
+        }
+
+        // ==================== Booking Modal ====================
+        function openBookingModal(carNumber, pricePerDay, capacity) {
+            bookingCarNumber = carNumber;
+            bookingPricePerDay = pricePerDay;
+
+            // Show car info
+            document.getElementById('bookingCarInfo').innerHTML =
+                '<div class="car-detail"><strong>' + carNumber + '</strong><br>' + capacity + ' Seats</div>' +
+                '<div class="car-price">' + pricePerDay.toLocaleString() + ' VND/day</div>';
+
+            // Set default dates (today + tomorrow)
+            const today = new Date();
+            const tomorrow = new Date();
+            tomorrow.setDate(today.getDate() + 1);
+            document.getElementById('bookingStartDate').value = formatDate(today);
+            document.getElementById('bookingEndDate').value = formatDate(tomorrow);
+
+            // Reset form
+            document.getElementById('bookingCustomerName').value = '';
+            document.getElementById('bookingMessage').style.display = 'none';
+            document.getElementById('bookingEstimate').style.display = 'none';
+
+            // Calculate initial estimate
+            updateEstimate();
+
+            document.getElementById('bookingModal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('bookingCustomerName').focus(), 300);
+        }
+
+        function closeBookingModal() {
+            document.getElementById('bookingModal').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        function formatDate(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return y + '-' + m + '-' + d;
+        }
+
+        // Update price estimate when dates change
+        document.getElementById('bookingStartDate').addEventListener('change', updateEstimate);
+        document.getElementById('bookingEndDate').addEventListener('change', updateEstimate);
+
+        function updateEstimate() {
+            const start = new Date(document.getElementById('bookingStartDate').value);
+            const end = new Date(document.getElementById('bookingEndDate').value);
+            const estDiv = document.getElementById('bookingEstimate');
+
+            if (start && end && end > start) {
+                const diffMs = end - start;
+                const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+                const total = days * bookingPricePerDay;
+                document.getElementById('estValue').textContent = total.toLocaleString() + ' VND';
+                document.getElementById('estDays').textContent = days + ' day(s) × ' + bookingPricePerDay.toLocaleString() + ' VND';
+                estDiv.style.display = 'block';
+            } else {
+                estDiv.style.display = 'none';
+            }
+        }
+
+        // Submit Booking
+        document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const submitBtn = document.getElementById('bookingSubmitBtn');
+            const submitText = document.getElementById('bookingSubmitText');
+            const submitSpinner = document.getElementById('bookingSubmitSpinner');
+            const bookingMsg = document.getElementById('bookingMessage');
+
+            const customerName = document.getElementById('bookingCustomerName').value.trim();
+            const startDate = document.getElementById('bookingStartDate').value;
+            const endDate = document.getElementById('bookingEndDate').value;
+
+            if (!customerName || !startDate || !endDate) {
+                bookingMsg.textContent = '❌ Please fill in all fields.';
+                bookingMsg.className = 'form-message error';
+                bookingMsg.style.display = 'block';
+                return;
+            }
+
+            if (new Date(startDate) >= new Date(endDate)) {
+                bookingMsg.textContent = '❌ End date must be after start date.';
+                bookingMsg.className = 'form-message error';
+                bookingMsg.style.display = 'block';
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitText.textContent = 'Booking...';
+            submitSpinner.style.display = 'inline-block';
+            bookingMsg.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/bookings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        customerName: customerName,
+                        carNumber: bookingCarNumber,
+                        startDate: startDate,
+                        endDate: endDate
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    bookingMsg.innerHTML = '✅ Booking confirmed! <strong>' + data.totalAmount.toLocaleString() + ' VND</strong>';
+                    bookingMsg.className = 'form-message success';
+                    bookingMsg.style.display = 'block';
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1500);
+                } else {
+                    bookingMsg.textContent = '❌ ' + (data.message || 'Booking failed.');
+                    bookingMsg.className = 'form-message error';
+                    bookingMsg.style.display = 'block';
+                }
+            } catch (error) {
+                bookingMsg.textContent = '❌ Network error. Please try again.';
+                bookingMsg.className = 'form-message error';
+                bookingMsg.style.display = 'block';
+            } finally {
+                submitBtn.disabled = false;
+                submitText.textContent = 'Confirm Booking';
+                submitSpinner.style.display = 'none';
+            }
+        });
+
+        // Close booking modal on overlay click or Escape
+        document.getElementById('bookingModal').addEventListener('click', function (e) {
+            if (e.target === this) closeBookingModal();
+        });
+
+        // ==================== Add Car Modal Controls ====================
+        const modal = document.getElementById('addCarModal');
+        const openBtn = document.getElementById('openAddCarModal');
+        const closeBtn = document.getElementById('closeAddCarModal');
+        const cancelBtn = document.getElementById('cancelAddCar');
+        const form = document.getElementById('addCarForm');
+        const formMessage = document.getElementById('formMessage');
+
+        function openModal() {
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('carNumber').focus(), 300);
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+            form.reset();
+            formMessage.style.display = 'none';
+            formMessage.className = 'form-message';
+            document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        }
+
+        openBtn.addEventListener('click', openModal);
+        closeBtn.addEventListener('click', closeModal);
+        cancelBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+        // Escape key closes any open modal
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (document.getElementById('bookingModal').classList.contains('active')) closeBookingModal();
+                else if (modal.classList.contains('active')) closeModal();
+            }
+        });
+
+        // ==================== Feature Chips ====================
+        document.querySelectorAll('.chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                chip.classList.toggle('active');
+                updateFeaturesInput();
+            });
+        });
+
+        function updateFeaturesInput() {
+            const activeChips = document.querySelectorAll('.chip.active');
+            const featuresInput = document.getElementById('features');
+            const currentFeatures = featuresInput.value.split(',').map(f => f.trim()).filter(f => f);
+            const chipFeatures = Array.from(activeChips).map(c => c.dataset.feature);
+            const manualFeatures = currentFeatures.filter(f => !document.querySelector('.chip[data-feature="' + f + '"]'));
+            const allFeatures = [...new Set([...manualFeatures, ...chipFeatures])];
+            featuresInput.value = allFeatures.join(', ');
+        }
+
+        // ==================== Add Car Form Submit ====================
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const submitBtn = document.getElementById('submitBtn');
+            const submitText = document.getElementById('submitText');
+            const submitSpinner = document.getElementById('submitSpinner');
+
+            submitBtn.disabled = true;
+            submitText.textContent = 'Adding...';
+            submitSpinner.style.display = 'inline-block';
+            formMessage.style.display = 'none';
+
+            const carNumber = document.getElementById('carNumber').value.trim();
+            const capacity = parseInt(document.getElementById('capacity').value);
+            const pricePerDay = parseInt(document.getElementById('pricePerDay').value);
+            const status = document.getElementById('status').value;
+            const featuresStr = document.getElementById('features').value.trim();
+            const features = featuresStr ? featuresStr.split(',').map(f => f.trim()).filter(f => f) : [];
+
+            try {
+                const response = await fetch('/api/cars', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ carNumber, capacity, pricePerDay, status, features })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    formMessage.textContent = '✅ Car "' + carNumber + '" added successfully!';
+                    formMessage.className = 'form-message success';
+                    formMessage.style.display = 'block';
+                    setTimeout(() => window.location.reload(), 1200);
+                } else {
+                    formMessage.textContent = '❌ ' + (data.message || 'Failed to add car.');
+                    formMessage.className = 'form-message error';
+                    formMessage.style.display = 'block';
+                }
+            } catch (error) {
+                formMessage.textContent = '❌ Network error. Please check your connection.';
+                formMessage.className = 'form-message error';
+                formMessage.style.display = 'block';
+            } finally {
+                submitBtn.disabled = false;
+                submitText.textContent = 'Add Car';
+                submitSpinner.style.display = 'none';
+            }
+        });
+
+        // ==================== Page Transition ====================
+        document.querySelectorAll('a[data-link]').forEach(link => {
+            link.addEventListener('click', function (e) {
+                const href = this.getAttribute('href');
+                if (href === window.location.pathname) return;
+                e.preventDefault();
+                const wrapper = document.querySelector('.page-wrapper');
+                wrapper.classList.add('page-exit');
+                setTimeout(() => { window.location.href = href; }, 280);
+            });
+        });
+
+        async function logout() {
+            try {
+                await fetch('/api/auth/logout');
+                window.location.assign('/login');
+            } catch (err) {
+                console.error(err);
+            }
+        }
+    </script>
+</body>
+
+</html>

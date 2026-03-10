@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Rental System</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="nav-logo" data-link>
+                <span class="logo-icon">🏎️</span>
+                RentalCar
+            </a>
+            <div class="nav-links">
+                <a href="/" class="active" data-link>Home</a>
+                <a href="/cars" data-link>Cars</a>
+                <a href="/bookings" data-link>Bookings</a>
+                <% if (typeof user !=='undefined' && user) { %>
+                    <span style="color: var(--primary); font-weight: 600; margin-left: 1rem;">👤 <%= user.username %>
+                            </span>
+                    <a href="#" onclick="logout()" style="color: var(--danger);">Logout</a>
+                    <% } else { %>
+                        <a href="/login" style="margin-left: 1rem;">Login</a>
+                        <% } %>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-wrapper">
+        <div class="container">
+            <div class="hero">
+                <h1>Premium Car Rental</h1>
+                <p>Experience the future of vehicle management with our sleek and powerful system.</p>
+                <div class="hero-actions">
+                    <a href="/cars" class="btn btn-primary" data-link>Explore Fleet</a>
+                    <a href="/bookings" class="btn btn-outline" data-link>View Bookings</a>
+                </div>
+            </div>
+
+            <div class="section-title">
+                <h2><span class="title-accent"></span>Dashboard</h2>
+            </div>
+
+            <div class="stats-row" id="statsRow">
+                <div class="stat-card">
+                    <div class="stat-label">Total Cars</div>
+                    <div class="stat-value">
+                        <%= cars.length %>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Available</div>
+                    <div class="stat-value">
+                        <%= cars.filter(c=> c.status === 'available').length %>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Rented</div>
+                    <div class="stat-value">
+                        <%= cars.filter(c=> c.status === 'rented').length %>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Bookings</div>
+                    <div class="stat-value">
+                        <%= bookings.length %>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="card">
+                    <span class="card-icon">🚗</span>
+                    <h3>Fleet Management</h3>
+                    <p>Track your vehicle inventory, monitor status in real-time, and manage features with ease.</p>
+                </div>
+                <div class="card">
+                    <span class="card-icon">📅</span>
+                    <h3>Smart Booking</h3>
+                    <p>Seamlessly manage customer reservations with automatic pricing and conflict detection.</p>
+                </div>
+                <div class="card">
+                    <span class="card-icon">⚡</span>
+                    <h3>Real-Time Analytics</h3>
+                    <p>Gain instant insights into fleet utilization, revenue, and business performance.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+
+        // Page transition
+        document.querySelectorAll('a[data-link]').forEach(link => {
+            link.addEventListener('click', function (e) {
+                const href = this.getAttribute('href');
+                if (href === window.location.pathname) return;
+                e.preventDefault();
+                const wrapper = document.querySelector('.page-wrapper');
+                wrapper.classList.add('page-exit');
+                setTimeout(() => {
+                    window.location.href = href;
+                }, 280);
+            });
+        });
+
+        async function logout() {
+            try {
+                await fetch('/api/auth/logout');
+                window.location.assign('/login');
+            } catch (err) {
+                console.error(err);
+            }
+        }
+    </script>
+</body>
+
+</html>

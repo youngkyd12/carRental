@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Car Rental System</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 80vh;
+        }
+
+        .auth-card {
+            background: var(--bg-card);
+            padding: 2.5rem;
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 400px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border);
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .auth-header h2 {
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 0.8rem;
+            margin-bottom: 1.2rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--bg-input);
+            color: var(--text-primary);
+        }
+
+        .auth-btn {
+            width: 100%;
+            padding: 0.8rem;
+        }
+
+        .auth-link {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-size: 0.9rem;
+        }
+
+        .auth-link a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="nav-logo">
+                <span class="logo-icon">🏎️</span>
+                RentalCar
+            </a>
+            <div class="nav-links">
+                <a href="/">Home</a>
+                <a href="/login">Login</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-wrapper">
+        <div class="container auth-container">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h2>Create Account</h2>
+                    <p style="color: var(--text-secondary);">Sign up to start renting cars.</p>
+                </div>
+                <form id="registerForm">
+                    <input type="text" id="username" class="auth-input" placeholder="Username" required>
+                    <input type="password" id="password" class="auth-input" placeholder="Password" required>
+                    <input type="password" id="confirmPassword" class="auth-input" placeholder="Confirm Password"
+                        required>
+                    <div id="registerMessage" class="form-message" style="display:none;"></div>
+                    <button type="submit" class="btn btn-submit auth-btn" id="registerBtn">Register</button>
+                </form>
+                <div class="auth-link">
+                    Already have an account? <a href="/login">Login here</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('registerBtn');
+            const msg = document.getElementById('registerMessage');
+
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            if (password !== confirmPassword) {
+                msg.textContent = 'Passwords do not match';
+                msg.className = 'form-message error';
+                msg.style.display = 'block';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Registering...';
+            msg.style.display = 'none';
+
+            try {
+                const res = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        username: document.getElementById('username').value,
+                        password: password
+                    }),
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    msg.textContent = 'Registration successful! Redirecting...';
+                    msg.className = 'form-message success';
+                    msg.style.display = 'block';
+                    setTimeout(() => location.assign('/'), 1000);
+                } else {
+                    msg.textContent = data.message;
+                    msg.className = 'form-message error';
+                    msg.style.display = 'block';
+                    btn.disabled = false;
+                    btn.textContent = 'Register';
+                }
+            } catch (err) {
+                msg.textContent = 'Error registering';
+                msg.className = 'form-message error';
+                msg.style.display = 'block';
+                btn.disabled = false;
+                btn.textContent = 'Register';
+            }
+        });
+    </script>
+</body>
+
+</html>
