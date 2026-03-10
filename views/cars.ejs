@@ -132,7 +132,7 @@
                 <a href="/bookings" data-link>Bookings</a>
                 <% if (typeof user !=='undefined' && user) { %>
                     <span style="color: var(--primary); font-weight: 600; margin-left: 1rem;">👤 <%= user.username %>
-                            </span>
+                    </span>
                     <a href="#" onclick="logout()" style="color: var(--danger);">Logout</a>
                     <% } else { %>
                         <a href="/login" style="margin-left: 1rem;">Login</a>
