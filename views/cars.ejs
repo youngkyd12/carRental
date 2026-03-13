@@ -130,13 +130,12 @@
                 <a href="/" data-link>Home</a>
                 <a href="/cars" class="active" data-link>Cars</a>
                 <a href="/bookings" data-link>Bookings</a>
-                <% if (typeof user !=='undefined' && user) { %>
-                    <span style="color: var(--primary); font-weight: 600; margin-left: 1rem;">👤 <%= user.username %>
-                    </span>
+                <% if (typeof user !== 'undefined' && user) { %>
+                    <span style="color: var(--primary); font-weight: 600; margin-left: 1rem;">👤 <%= user.username %></span>
                     <a href="#" onclick="logout()" style="color: var(--danger);">Logout</a>
-                    <% } else { %>
-                        <a href="/login" style="margin-left: 1rem;">Login</a>
-                        <% } %>
+                <% } else { %>
+                    <a href="/login" style="margin-left: 1rem;">Login</a>
+                <% } %>
             </div>
         </div>
     </nav>
@@ -166,59 +165,45 @@
                         </tr>
                     </thead>
                     <tbody id="carsTable">
-                        <% if (typeof cars !=='undefined' && cars.length> 0) { %>
-                            <% cars.forEach(car=> { %>
-                                <% const carNum=car.carNumber.replace(/'/g, "\\'" ) %>
-                                    <tr>
-                                        <td><span class="car-number">
-                                                <%= car.carNumber %>
-                                            </span></td>
-                                        <td>
-                                            <%= car.capacity %> Seats
-                                        </td>
-                                        <td><span class="status status-<%= car.status %>">
-                                                <%= car.status %>
-                                            </span></td>
-                                        <td><span class="price-text">
-                                                <%= car.pricePerDay.toLocaleString() %> VND
-                                            </span></td>
-                                        <td style="max-width: 250px;">
-                                            <% if (car.features && car.features.length> 0) { %>
-                                                <%= car.features.join(', ') %>
+                        <% if (typeof cars !== 'undefined' && cars.length > 0) { %>
+                            <% cars.forEach(car => { %>
+                                <% const carNum = car.carNumber.replace(/'/g, "\\'") %>
+                                <% const isAvailable = (car.status === 'available') %>
+                                <tr>
+                                    <td><span class="car-number"><%= car.carNumber %></span></td>
+                                    <td><%= car.capacity %> Seats</td>
+                                    <td><span class="status status-<%= car.status %>"><%= car.status %></span></td>
+                                    <td><span class="price-text"><%= car.pricePerDay.toLocaleString() %> VND</span></td>
+                                    <td style="max-width: 250px;">
+                                        <% if (car.features && car.features.length > 0) { %>
+                                            <%= car.features.join(', ') %>
                                         <% } else { %>
                                             <span class="no-features">None</span>
                                         <% } %>
                                     </td>
                                     <td>
                                         <div class="action-buttons">
-                                            <% if (car.status === ' available') { %>
-                                                    <button class="btn btn-action"
-                                                        onclick="openBookingModal('<%= carNum %>', Number('<%= car.pricePerDay %>'), Number('<%= car.capacity %>'))">📅
-                                                        Book</button>
-                                                    <% } else { %>
-                                                        <button class="btn btn-action"
-                                                            style="opacity: 0.3; cursor: not-allowed;"
-                                                            disabled>Unavailable</button>
-                                                        <% } %>
-                                                            <button class="btn btn-delete"
-                                                                onclick="deleteCar('<%= car._id %>', '<%= carNum %>')"
-                                                                title="Delete car">🗑️</button>
+                                            <% if (isAvailable) { %>
+                                                <button class="btn btn-action" onclick="openBookingModal('<%= carNum %>', Number('<%= car.pricePerDay %>'), Number('<%= car.capacity %>'))">📅 Book</button>
+                                            <% } else { %>
+                                                <button class="btn btn-action" style="opacity: 0.3; cursor: not-allowed;" disabled>Unavailable</button>
+                                            <% } %>
+                                            <button class="btn btn-delete" onclick="deleteCar('<%= car._id %>', '<%= carNum %>')" title="Delete car">🗑️</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 3rem; color: var(--text-secondary);">
+                                    <div style="font-size: 2rem; margin-bottom: 0.5rem;">🚗</div>No cars found. Add your first car!
+                                </td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
             </div>
-            </td>
-            </tr>
-            <% }) %>
-                <% } else { %>
-                    <tr>
-                        <td colspan="6" style="text-align: center; padding: 3rem; color: var(--text-secondary);">
-                            <div style="font-size: 2rem; margin-bottom: 0.5rem;">🚗</div>No cars found. Add your first
-                            car!
-                        </td>
-                    </tr>
-                    <% } %>
-                        </tbody>
-                        </table>
         </div>
-    </div>
     </div>
 
     <!-- ==================== Add Car Modal ==================== -->
@@ -240,8 +225,7 @@
                     </div>
                     <div class="form-group">
                         <label for="pricePerDay">Price / Day (VND) <span class="required">*</span></label>
-                        <input type="number" id="pricePerDay" name="pricePerDay" placeholder="e.g. 500000" min="0"
-                            required>
+                        <input type="number" id="pricePerDay" name="pricePerDay" placeholder="e.g. 500000" min="0" required>
                     </div>
                 </div>
                 <div class="form-group">
@@ -253,10 +237,8 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label for="features">Features <span
-                            style="color: var(--text-muted); font-weight: 400; text-transform: none; letter-spacing: 0;">(comma-separated)</span></label>
-                    <input type="text" id="features" name="features"
-                        placeholder="e.g. GPS, Bluetooth, Air Conditioning">
+                    <label for="features">Features <span style="color: var(--text-muted); font-weight: 400; text-transform: none; letter-spacing: 0;">(comma-separated)</span></label>
+                    <input type="text" id="features" name="features" placeholder="e.g. GPS, Bluetooth, Air Conditioning">
                 </div>
                 <div class="form-group" style="margin-top: 0.5rem;">
                     <label>Quick Add</label>
